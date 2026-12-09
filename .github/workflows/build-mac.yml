@@ -1,0 +1,84 @@
+name: Build macOS KiControl App
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-13 # Apple Silicon use macos-latest (M1/M2/M3/M4). macos-13 for Intel Macs.
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Patch KiControl.py for macOS bundle paths
+        run: |
+          python - << 'EOF'
+          with open("KiControl.py", "r", encoding="utf-8") as f:
+              code = f.read()
+
+          helper = '''
+          def _mac_bundled_ui() -> str:
+              base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+              return os.path.join(base, "index.html")
+
+          def _mac_writable_config() -> str:
+              if sys.platform == "darwin":
+                  app_dir = os.path.expanduser("~/Library/Application Support/KiControl")
+              else:
+                  app_dir = os.path.abspath(".")
+              os.makedirs(app_dir, exist_ok=True)
+              target = os.path.join(app_dir, "devices.json")
+              if not os.path.exists(target):
+                  bundled = os.path.join(getattr(sys, "_MEIPASS", os.path.abspath(".")), "devices.json")
+                  if os.path.exists(bundled):
+                      _write_private(target, Path(bundled).read_text(encoding="utf-8"))
+                  else:
+                      _write_private(target, json.dumps(EXAMPLE_CONFIG, indent=2))
+              return target
+          '''
+
+          target_main = "def main(argv: Optional[List[str]] = None) -> int:"
+          assert target_main in code, "Could not find main() in KiControl.py"
+          code = code.replace(target_main, helper + "\n" + target_main, 1)
+
+          target_ui = 'self.static_dir = Path(static_dir or Path(__file__).with_name("index.html")).resolve()'
+          assert target_ui in code, "Could not find static_dir line in KiControl.py"
+          code = code.replace(target_ui, 'self.static_dir = Path(static_dir or _mac_bundled_ui()).resolve()', 1)
+
+          target_cfg = 'default=os.environ.get("KIPRO_CONFIG", "devices.json")'
+          assert target_cfg in code, "Could not find --config default in KiControl.py"
+          code = code.replace(target_cfg, 'default=os.environ.get("KIPRO_CONFIG") or _mac_writable_config()', 1)
+
+          with open("KiControl.py", "w", encoding="utf-8") as f:
+              f.write(code)
+          EOF
+
+      - name: Install PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+
+      - name: Build KiControl.app
+        run: |
+          pyinstaller --noconfirm --windowed \
+            --name "KiControl" \
+            --add-data "index.html:." \
+            --add-data "devices.json:." \
+            KiControl.py
+
+      - name: Zip .app bundle to preserve macOS permissions
+        run: |
+          cd dist
+          zip -r "KiControl-macOS.zip" "KiControl.app"
+
+      - name: Upload macOS build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KiControl-macOS
+          path: dist/KiControl-macOS.zip
