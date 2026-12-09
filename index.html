@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAVA Multi KI PRO Controller v 2.0</title>
+<style>
+:root{--accent:#6fb6ff;--bg:#10243a;--panel:#1f3d5c;--card:#2a4d70;--pill:#33597f;--line:#4a79a3;--text:#e8f1fa;--mut:#9db8d1;--rec:#e5322d;--recdim:#6b1d22;--stop:#343c47;--amber:#6f5a12;--ink:#0d1b2b;--sel:#3ddc84;--selglow:#3ddc8499;--recglow:#e5322dbb;--recst:#ff8a85;--play:#2fd573;--playbg:#103d27;--playrow:#1b6b43;--playglow:#2fd57399;--playst:#8dffb9}
+[data-theme=graphite]{--accent:#c3cddb;--bg:#16181c;--panel:#24282e;--card:#2d323a;--pill:#3a404a;--line:#555d6a;--text:#eceff3;--mut:#9aa3af;--amber:#5e4b0e;--ink:#101215}
+[data-theme=midnight]{--accent:#4fc3ff;--bg:#000;--panel:#0b0f14;--card:#141a22;--pill:#1d2630;--line:#2c3a4a;--text:#e6edf3;--mut:#7d8b99;--amber:#4d3d08;--ink:#000;--stop:#252c35}
+[data-theme=teal]{--accent:#5eead4;--bg:#0a2020;--panel:#144040;--card:#1c5252;--pill:#266666;--line:#3f8f8f;--text:#e6f6f4;--mut:#93c2bd;--amber:#6a5410;--ink:#061616;--stop:#2c4a4a}
+[data-theme=daylight]{--accent:#1b66c9;--bg:#e6ecf2;--panel:#fff;--card:#dbe4ee;--pill:#c6d3e1;--line:#8aa0b8;--text:#14202c;--mut:#4d6177;--amber:#f2c94c;--ink:#f3f6f9;--stop:#b4bfcc;--recdim:#f1b3b0;--sel:#0fa24f;--selglow:#0fa24f88;--recglow:#e5322d88;--recst:#c0211c;--play:#12a150;--playbg:#d3f2e0;--playrow:#a9e4c2;--playglow:#12a15088;--playst:#0b6e36}
+[data-theme=master]{--accent:#ffb000;--bg:#05070a;--panel:#10151b;--card:#192028;--pill:#222b35;--line:#3a4655;--text:#eef2f6;--mut:#8593a3;--rec:#ff2a2a;--recdim:#4a1417;--stop:#2a323c;--amber:#5c4300;--ink:#020304;--sel:#ffc400;--selglow:#ffc40088;--recglow:#ff2a2acc;--recst:#ff7a73;--play:#00e676;--playbg:#06281a;--playrow:#0d5a38;--playglow:#00e67688;--playst:#7dffc0}
+[data-theme=master] .card,[data-theme=master] .row,[data-theme=master] .btn,[data-theme=master] .tab,[data-theme=master] .rec,[data-theme=master] .stp,[data-theme=master] .ply,[data-theme=master] .cue,[data-theme=master] .pill{border-radius:5px}
+[data-theme=master] .tc{border-radius:5px;border-color:#5a4a1a;background:#000}
+[data-theme=master] .tc b{color:#ffb000;text-shadow:0 0 9px #ffb00066}
+[data-theme=master] .card.recording .tc b{color:#ff5a52;text-shadow:0 0 9px #ff2a2a88}
+[data-theme=master] .card.playing .tc b{color:#4dffa3;text-shadow:0 0 9px #00e67688}
+[data-theme=master] .nm{letter-spacing:.06em;text-transform:uppercase}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.3 "Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:var(--text)}
+.hdr{position:relative;display:flex;align-items:center;gap:14px;padding:12px 20px;background:linear-gradient(100deg,var(--card),var(--panel) 55%,var(--bg));border-bottom:1px solid var(--line);box-shadow:0 6px 22px #0003}
+.hdr::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--accent) 18%,var(--rec) 50%,var(--accent) 82%,transparent);opacity:.85}
+.logo{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--ink);border:1px solid var(--line);box-shadow:inset 0 0 0 3px var(--panel)}
+.logo svg{width:28px;height:28px;display:block}
+.ttl{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ttl h1{margin:0;font-size:24px;line-height:1.1;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl h1 b{color:var(--accent);font-weight:900;letter-spacing:.14em;margin-right:.35em}
+.ttl small{color:var(--mut);font-size:11px;letter-spacing:.3em;text-transform:uppercase}
+.ver{align-self:flex-start;margin-top:2px;padding:2px 10px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);font:700 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.06em;white-space:nowrap}
+.hsp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:999px;font-weight:800;font-size:12px;letter-spacing:.12em;text-transform:uppercase;background:var(--amber);border:1px solid #0003;white-space:nowrap}
+.chip{cursor:pointer;user-select:none}.chip:hover{filter:brightness(1.2)}.chip:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.chip i{width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.chip.live{background:var(--recdim);color:var(--recst)}
+.chip.live i{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(max-width:620px){.hdr{padding:10px 12px;gap:10px}.ttl h1{font-size:15px;letter-spacing:.03em;white-space:normal;line-height:1.15}.ttl small{display:none}.ver{margin-top:0;padding:1px 8px;font-size:11px}.logo{width:36px;height:36px}.chip{padding:4px 10px}}
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:10px}
+#saveTop{border-color:var(--sel);visibility:hidden}   /* shown only on the Settings tab (showTab sets it inline) */#exitApp{border-color:var(--rec)}
+.gone{padding:60px 20px;text-align:center;font-size:20px;font-weight:700}
+.tab,.btn{background:var(--panel);border:2px solid transparent;border-radius:8px;padding:10px 22px;font-weight:700;letter-spacing:.03em;cursor:pointer;text-transform:uppercase}
+.tab[data-tab=control]{border-color:var(--rec);color:var(--recst)}
+.tab[data-tab=playback]{border-color:var(--play);color:var(--playst)}
+.tab[data-tab=settings]{border-color:var(--orange,#ff9a1f);color:var(--orange,#ff9a1f)}
+.tab.on{color:#fff;border-color:#fff;transform:translateY(-1px);font-weight:800}
+.tab[data-tab=control].on{background:var(--rec);box-shadow:0 0 18px 2px var(--rec)}
+.tab[data-tab=playback].on{background:var(--play);color:#03210f;box-shadow:0 0 18px 2px var(--play)}
+.tab[data-tab=settings].on{background:var(--orange,#ff9a1f);color:#2a1500;box-shadow:0 0 18px 2px var(--orange,#ff9a1f)}
+[data-theme=daylight] .tab[data-tab=settings]{--orange:#c25e00}
+.btn:hover,.tab:hover{filter:brightness(1.15)}
+.banner{margin:0 12px 10px;padding:10px;border-radius:8px;background:var(--amber);text-align:center;font-weight:700;border:1px solid #0003}
+.banner[hidden]{display:none}
+main{padding:0 12px 90px}
+.grid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:12px}.grid>*{min-width:0}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{position:relative;background:var(--panel);border-radius:12px;padding:12px 8px 1px;border:2px solid transparent}
+.card{transition:box-shadow .18s,border-color .18s;container-type:inline-size}
+.card.selected{border-color:var(--sel);box-shadow:0 0 0 1px var(--sel),0 0 16px 3px var(--selglow)}
+.card.recording{border-color:var(--rec);box-shadow:0 0 0 1px var(--rec),0 0 18px 4px var(--recglow)}
+.card.recording.selected{box-shadow:0 0 0 3px var(--sel),0 0 18px 4px var(--recglow)}
+.card.playing{background:var(--playbg);border-color:var(--play);box-shadow:0 0 0 1px var(--play),0 0 18px 4px var(--playglow)}
+.card.playing .row{background:var(--playrow)}
+.card.playing .st{color:var(--playst)}
+.card.playing.selected{border-color:var(--sel);box-shadow:0 0 0 3px var(--sel),0 0 18px 4px var(--playglow)}
+.card.selected .gang{background:var(--sel);color:#05210f}
+@container (max-width:300px){.row{grid-template-columns:minmax(0,1fr) 42px 42px}.tc{grid-column:1/-1}}   /* very narrow card: timecode on its own line */
+.card.busy .st{animation:pulse 1s infinite}
+.card.offline,.card.disabled{opacity:.55}
+.card.disabled{filter:grayscale(1)}
+.card.disabled .gang,.card.monitor .gang{background:var(--pill);color:var(--mut);cursor:not-allowed}
+.rec:disabled,.stp:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.gang{position:absolute;top:0;left:10px;transform:translateY(-1px);background:var(--card);border-radius:0 0 8px 8px;padding:1px 9px;font-size:11px;font-weight:700;display:flex;gap:6px;align-items:center;cursor:pointer}
+.gang input{width:14px;height:14px;margin:0}
+.row{display:grid;grid-template-columns:minmax(0,clamp(100px,38cqi,135px)) minmax(0,1fr) clamp(38px,11cqi,48px) clamp(38px,11cqi,48px);gap:clamp(4px,2cqi,8px);align-items:stretch;background:var(--card);border-radius:12px;padding:5px}
+.tc{min-width:0;overflow:hidden;box-sizing:border-box;height:31px;align-self:center;display:flex;flex-direction:column;justify-content:center;border:2px solid var(--line);border-radius:30px;padding:0 4px;text-align:center}
+.tc b{display:block;white-space:nowrap;font:700 clamp(12px,4.2cqi,16px)/1 ui-monospace,Consolas,monospace;letter-spacing:.02em}
+.tc small,.mut{color:var(--mut);font-size:11px}
+.tc small{display:block;font-size:10px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc.df{border-color:var(--accent)}
+.mid{text-align:center;align-self:center;min-width:0}
+.nm{font-weight:700;font-size:clamp(13px,4.6cqi,16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st{font-weight:700;font-size:clamp(13px,4.8cqi,17px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recording .st{color:var(--recst)}
+.rec,.stp{border:0;border-radius:12px;font-size:clamp(16px,6cqi,22px);cursor:pointer;min-height:38px;min-width:0;padding:0}
+.rec{background:var(--recdim)}
+.recording .rec{background:var(--rec);color:#fff;box-shadow:0 0 14px var(--rec)}
+.stp{background:var(--stop)}
+.rec:active,.stp:active{transform:scale(.95)}
+.foot{display:flex;gap:8px;justify-content:space-between;margin-top:4px}
+.foot .clip{flex:1 1 0;min-width:0;font-weight:800;font-size:13px}
+.foot .ip{flex:none;max-width:45%}
+.pill{background:var(--pill);border-radius:8px;padding:3px 10px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:22px}
+.ip{font-weight:700;color:var(--text)}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--ink);border-top:1px solid var(--line)}
+.bar .sp{flex:1}
+.set{background:var(--panel);border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.set label{display:flex;gap:8px;align-items:center}
+input:not([type=checkbox]),select{background:var(--ink);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+input[type=checkbox]{width:18px;height:18px}
+input.dup{border-color:var(--rec)!important;box-shadow:0 0 0 1px var(--rec)}
+select:disabled{opacity:.5;cursor:not-allowed}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:10px;overflow:hidden}
+th{background:var(--card);color:var(--mut);font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:9px;text-align:left}
+td{padding:6px 8px}
+td input:not([type=checkbox]){width:100%}
+tbody{counter-reset:r}
+td.n::before{counter-increment:r;content:"UNIT " counter(r);font-weight:700;font-size:12px;white-space:nowrap}
+.x{background:none;border:0;cursor:pointer;font-size:16px}
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#1b8f5a;padding:10px 18px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.bad{background:#b3261e}#toast.show{opacity:1}
+.ply{border:0;border-radius:12px;font-size:clamp(16px,6cqi,22px);cursor:pointer;min-height:38px;min-width:0;padding:0;background:var(--playrow);color:var(--text)}
+.playing .ply{background:var(--play);color:#05210f;box-shadow:0 0 14px var(--play)}
+.ply:active,.cue:active{transform:scale(.95)}
+.ply:disabled,.cue:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.cuerow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.cue{flex:0 1 26%;min-width:0;padding:0 2px;font-size:clamp(11px,3.8cqi,14px);border:0;border-radius:12px;min-height:26px;font-weight:800;letter-spacing:.08em;cursor:pointer;background:#8a6a12;color:#fff}
+.cuerow .pill{flex:1 1 100%;max-width:100%;text-align:center;font:700 12px ui-monospace,Consolas,monospace}
+.cnav{flex:1 1 0;min-width:0;border:0;border-radius:12px;min-height:26px;font-weight:800;font-size:clamp(11px,3.8cqi,14px);letter-spacing:.06em;cursor:pointer;background:var(--pill);color:var(--text);white-space:nowrap;padding:0 4px}
+.cnav:hover{filter:brightness(1.2)}
+.cnav:active{transform:scale(.95)}
+.cnav:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;filter:none}
+.pill.pick{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.pill.pick:hover{filter:brightness(1.3)}
+.pill.pick:not(:empty)::after{content:' ▾'}
+#clipFilter{width:100%;padding:8px 10px;font-size:15px}
+#clipBody{max-height:50vh;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+#clipBody>.mut{padding:12px}
+.clipitem{padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line);font-weight:700;word-break:break-all}
+.clipitem:last-child{border-bottom:0}
+.clipitem:hover,.clipitem.hi{background:var(--pill)}
+.clipitem.cur{color:var(--playst)}
+.clipitem.cur::after{content:'  ● loaded';font-size:12px;font-weight:600}
+.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:50}
+.dlg{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:18px 20px;width:min(440px,92vw);box-shadow:0 12px 40px #000a}
+.dlg h2{margin:0 0 4px;font-size:18px;text-transform:uppercase;letter-spacing:.06em}
+.dlg #cueFor{margin-bottom:10px}
+#cueTc{width:100%;font:800 34px ui-monospace,Consolas,monospace;text-align:center;letter-spacing:.06em;padding:10px}
+#cueErr{color:#ff8a84;min-height:18px;margin-top:6px;font-weight:600}
+.dlg .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:10px}
+.wrap{display:flex;gap:12px;align-items:flex-start}.wrap>.grid{flex:1 1 0;min-width:0}
+.cues{flex:none;width:176px;position:sticky;top:8px;max-height:var(--amax,calc((100vh - 90px)/var(--z,1)));background:var(--panel);border-radius:12px;padding:10px 8px;display:flex;flex-direction:column;gap:6px}
+.cues h3{margin:0 0 2px;text-align:center;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.crs{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.crs .cr{flex:none}
+.cr{display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px;align-items:center;background:var(--card);border-radius:8px;padding:4px 8px;font:700 13px ui-monospace,Consolas,monospace;white-space:nowrap;cursor:pointer}
+.cr i{font-style:normal;color:var(--mut);font-size:11px}
+.cr .ct{min-width:0;display:flex;flex-direction:column}.cr .ct b{font:inherit}
+.cr small{display:block;font:600 10px/1.2 "Segoe UI",system-ui,sans-serif;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.cues.recall .cr:not(.empty):hover{box-shadow:inset 0 0 0 2px var(--sel);filter:none}
+.mrow{display:flex;gap:6px;margin-top:2px}.mrow button{flex:1 1 0;min-width:0;padding:0 4px}
+.mode{margin-top:2px;min-height:32px;border:2px solid var(--line);border-radius:10px;background:var(--pill);font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer}
+.mode.scan{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.clr{margin-top:2px;min-height:28px;border:1px solid var(--line);border-radius:8px;background:none;font-size:11px;font-weight:700;letter-spacing:.08em;cursor:pointer;color:var(--mut)}
+.clr.arm{background:var(--rec);border-color:var(--rec);color:#fff}
+.rcl{border:2px solid var(--line);border-radius:12px;min-height:38px;font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer;background:var(--pill)}
+.rcl.on{background:var(--sel);border-color:var(--sel);color:#05210f;box-shadow:0 0 12px var(--selglow)}
+.cr.empty{color:var(--mut);cursor:default}
+.rcl:disabled,.mode:disabled{opacity:.4;filter:grayscale(1);cursor:not-allowed;box-shadow:none}
+#control .cr,#control .cr:hover{cursor:default;filter:none;box-shadow:none}
+#control .cr.last{box-shadow:inset 0 0 0 2px var(--accent)}
+.cr.last{box-shadow:inset 0 0 0 2px var(--accent)}
+.cr:not(.empty):hover{filter:brightness(1.2)}
+.mark{border:0;border-radius:12px;min-height:38px;font-weight:800;letter-spacing:.12em;cursor:pointer;background:#8a6a12;color:#fff}
+.mark:active{transform:scale(.95)}
+@media(max-width:760px){.wrap{flex-direction:column}.cues{width:100%;position:static}}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<header class="hdr">
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12.5" stroke="var(--accent)" stroke-width="2.2"/><circle cx="16" cy="16" r="6" fill="var(--rec)"/><path d="M16 1.5v5M16 25.5v5M1.5 16h5M25.5 16h5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg></div>
+  <div class="ttl"><h1><b>NAVA</b>Multi KI PRO Controller</h1><small>AJA Ki Pro &middot; ganged recording &amp; playback control</small></div>
+  <span class="ver">v 2.0</span>
+  <span class="hsp"></span>
+  <span class="chip" id="modeChip" role="button" tabindex="0" title="Click to switch between Dry run and Live"><i></i><span>Dry run</span></span>
+</header>
+<nav class="tabs">
+  <button class="tab on" data-tab="control">⏺ Recording</button>
+  <button class="tab" data-tab="playback">▶ Playback</button>
+  <button class="tab" data-tab="settings">🛠 Settings</button>
+  <button class="btn" id="saveTop" title="Save the unit list from Settings and reload the units">💾 Save &amp; Apply</button>
+  <button class="btn" id="exitApp" title="Close the controller program">⏻ Exit application</button>
+</nav>
+<div id="banner" class="banner" hidden>DRY RUN — no commands are sent to the units; REC / STOP shown on the cards is simulated. Turn on LIVE MODE in SETTINGS.</div>
+
+<main id="control"><div class="wrap"><div class="grid" id="grid"></div><aside class="cues"></aside></div></main>
+<div class="bar" id="bar">
+  <button class="btn" id="selAll">Select all</button>
+  <span id="selCount" class="mut">GANG UNITS (0 selected):</span>
+  <button class="btn" id="gRec">● Gang record</button>
+  <button class="btn" id="gStop">■ Gang stop</button>
+  <button class="btn" id="allStop">■ Stop all enabled</button>
+  <button class="btn" id="clr">Clear gang selection</button>
+</div>
+
+<main id="playback" hidden><div class="wrap"><div class="grid" id="pgrid"></div><aside class="cues"></aside></div></main>
+<div class="bar" id="bar2" hidden>
+  <button class="btn" id="selAll2">Select all</button>
+  <span id="selCount2" class="mut">GANG UNITS (0 selected):</span>
+  <button class="btn" id="gCue">⏭ Gang cue</button>
+  <button class="btn" id="gPlay">▶ Gang play</button>
+  <button class="btn" id="gStop2">■ Gang stop</button>
+  <button class="btn" id="clr2">Clear gang selection</button>
+</div>
+<div class="modal" id="cueModal" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="cueTitle">
+  <h2 id="cueTitle">Cue to timecode</h2>
+  <div class="mut" id="cueFor"></div>
+  <div class="mut" id="cueMode" style="margin-bottom:8px"></div>
+  <input id="cueTc" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="11" placeholder="00:00:00:00">
+  <div id="cueErr"></div>
+  <div class="acts"><button class="btn" id="cueNo">Cancel</button><button class="btn" id="cueGo" style="border-color:var(--sel)">Cue</button></div>
+</div></div>
+
+<div class="modal" id="clipModal" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="clipTitle">
+  <h2 id="clipTitle">Choose a clip</h2>
+  <div class="mut" id="clipFor"></div>
+  <input id="clipFilter" autocomplete="off" spellcheck="false" placeholder="Type to filter clips">
+  <div id="clipBody"></div>
+  <div class="acts"><button class="btn" id="clipPrev">◀ Prev clip</button><button class="btn" id="clipNext">Next clip ▶</button><span class="sp"></span><button class="btn" id="clipNo">Close</button></div>
+</div></div>
+
+<main id="settings" hidden>
+  <div class="set">
+    <label><input type="checkbox" id="live"> LIVE MODE (unchecked = DRY RUN)</label>
+    <span class="mut">Dry run sends nothing to the units. This browser remembers your choice and re-applies it each time the page loads.</span>
+  </div>
+  <div class="set">
+    <label>UI THEME <select id="theme"><option value="blue">Blue Broadcast</option><option value="graphite">Graphite</option><option value="midnight">Midnight (OLED black)</option><option value="teal">Teal Studio</option><option value="daylight">Daylight (bright room)</option><option value="master">Master Control Broadcast</option></select></label>
+    <label>UI SCALE <select id="uiscale"><option value="auto">Auto (fit window)</option><option value="0.40">40%</option><option value="0.50">50%</option><option value="0.60">60%</option><option value="0.75">75%</option><option value="0.85">85%</option><option value="1">100%</option></select></label>
+    <label>CARD LAYOUT <select id="cols"><option value="1">1 column</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option></select></label>
+    <span class="mut">Preview immediately; saved in this browser. Cards wrap to as many rows as needed.</span>
+  </div>
+  <div class="set">
+    <label>POLL RATE <select id="poll"><option value="0.5">500 ms</option><option value="1">1 s</option><option value="2">2 s</option><option value="5">5 s</option></select></label>
+    <span class="mut">How often the bridge reads state and timecode from each unit.</span>
+  </div>
+  <div class="set" id="netSet">
+    <label><input type="checkbox" id="lan"> ALLOW OTHER COMPUTERS ON THE NETWORK (listen on 0.0.0.0)</label>
+    <label>TOKEN <input id="netToken" type="password" autocomplete="new-password" style="width:210px"></label>
+    <button class="btn" id="tokShow" type="button">Show</button><button class="btn" id="tokGen" type="button">Generate</button>
+    <button class="btn" id="netApply" type="button">Apply network settings</button>
+    <span class="mut" id="netNote"></span>
+  </div>
+  <div class="set">
+    <label>NUMBER OF UNITS <select id="count"></select></label>
+    <span class="mut">1 to 24. Rows below are added or removed to match; nothing changes until Save &amp; apply.</span>
+  </div>
+  <table><thead><tr><th>Unit</th><th>Name</th><th>IP address</th><th style="width:90px">HTTP port</th><th>Password</th><th title="Frame rate used to count the timecode between polls. Auto = read from the unit. Pick one if the unit's rate cannot be read, or to force DF / NDF at 29.97 and 59.94.">TC rate</th><th title="Control = full control. Monitor only = status and timecode shown, no commands. Off = not contacted.">Mode</th><th></th></tr></thead>
+  <tbody id="rows"></tbody></table>
+  <div class="set" style="margin-top:10px">
+    <button class="btn" id="add">+ Add unit</button>
+    <button class="btn" id="save">Save &amp; apply</button>
+    <span class="mut" id="saveNote"></span>
+    <span class="mut">Leave an IP blank to park a unit (it is set to Off). Each IP can be used once; repeats are cleared on Save &amp; apply.</span>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+let token=sessionStorage.getItem('kipro-token')||'',devs=[],stat={},live=false,cfg=null,es=null;
+const sel=new Set(),UNAME={},MAX=24,THEMES=['blue','graphite','midnight','teal','daylight','master'],prefs=Object.assign({theme:'blue',cols:3,live:false,scale:'auto'},(()=>{try{return JSON.parse(localStorage.getItem('kipro-ui')||'{}')}catch{return{}}})());
+if(!THEMES.includes(prefs.theme))prefs.theme='blue';
+prefs.cols=[1,2,3,4].includes(+prefs.cols)?+prefs.cols:3;if(prefs.scale!=='auto'&&!(+prefs.scale>=.5&&+prefs.scale<=3))prefs.scale='auto';prefs.live=prefs.live===true;
+let gone=false;
+
+async function api(path,opts={},retried=false){
+  const h={'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;
+  const r=await fetch(path,{...opts,headers:h});
+  if(r.status===401){
+    token='';sessionStorage.removeItem('kipro-token');
+    if(!retried){const t=prompt('Bridge token:')||'';if(t){token=t;sessionStorage.setItem('kipro-token',t);return api(path,opts,true)}}
+  }
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'HTTP '+r.status);
+  return j;
+}
+let tt;function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=(bad?'bad ':'')+'show';clearTimeout(tt);tt=setTimeout(()=>t.className='',4500)}
+const pretty=t=>t?String(t).replace(/_/g,' ').toLowerCase().replace(/(^|\s)\w/g,c=>c.toUpperCase()):'—';
+
+// UI scale: the whole page (cards, buttons, text, spacing) scales together with CSS zoom.
+// Auto = fit the window: on Recording / Playback it picks the largest scale at which every card, the header and the
+// gang bar fit on screen without scrolling (up or down, width and height), limited so cards never get too narrow
+// and never so small they are unreadable. Settings (a long table) scales by window width only.
+const REF_W=1920,Z_MIN=.4,Z_MAX=3,COL_W=380,SIDE_W=220;
+const curTab=()=>{const t=$('.tab.on');return t?t.dataset.tab:'control'};
+function fitZoom(){
+  const root=document.documentElement,w=innerWidth,h=innerHeight,tab=curTab();
+  if(w<=760)return 1;                                              // phone-sized windows keep the stacked layout as is
+  if(tab==='settings')return Math.min(Z_MAX,Math.max(.8,w/REF_W));
+  const main=$(tab==='playback'?'#playback':'#control'),wrap=$('.wrap',main),grid=$('.grid',main);
+  if(!wrap||!grid||!grid.children.length)return Math.min(Z_MAX,Math.max(1,w/REF_W));
+  const cap=Math.min(Z_MAX,w/(COL_W*prefs.cols+SIDE_W));           // keep each card at least ~COL_W layout px wide
+  // Height the page needs, in screen px, at zoom z. Cue sidebar is excluded: it scrolls inside its own box.
+  const need=z=>{root.style.zoom=z;return(document.body.offsetHeight-wrap.offsetHeight+grid.offsetHeight)*z+2};
+  const prev=root.style.zoom;
+  let lo=Z_MIN,hi=Math.max(Z_MIN,cap);
+  if(need(hi)<=h)lo=hi;                                            // everything fits even at the cap
+  else for(let i=0;i<9;i++){const m=(lo+hi)/2;if(need(m)<=h)lo=m;else hi=m}
+  root.style.zoom=prev;return lo}
+function applyScale(){
+  const root=document.documentElement;
+  let z=prefs.scale==='auto'?fitZoom():+prefs.scale;
+  z=Math.floor(z*100)/100;
+  if(prefs.scale==='auto'){                                        // hysteresis: ignore tiny wobbles so it never flickers
+    const cur=+root.style.getPropertyValue('--z')||1;
+    if(Math.abs(z-cur)<.03&&z!==Z_MIN&&z!==Z_MAX)z=cur}
+  root.style.zoom=z===1?'':z;root.style.setProperty('--z',z);
+  // Cue sidebar: give it exactly the window height left under the header/tabs/banner and above the gang bar,
+  // so the whole page fits without a page scrollbar (the sidebar scrolls inside itself if it has more rows).
+  const tab=curTab();
+  if(tab==='settings'||innerWidth<=760)root.style.removeProperty('--amax');
+  else{const main=$(tab==='playback'?'#playback':'#control'),wrap=$('.wrap',main);
+    if(wrap)root.style.setProperty('--amax',Math.max(160,Math.floor(innerHeight/z-(document.body.offsetHeight-wrap.offsetHeight)-2))+'px')}}
+let rsz=0;const requestFit=()=>{cancelAnimationFrame(rsz);rsz=requestAnimationFrame(applyScale)};
+addEventListener('resize',requestFit);
+// Re-fit whenever the cards change size (clip names load, banner shows, units added/removed, columns changed).
+if(window.ResizeObserver){const ro=new ResizeObserver(requestFit);['#grid','#pgrid'].forEach(i=>{const e=$(i);if(e)ro.observe(e)});ro.observe($('#banner'))}
+function applyPrefs(){applyScale();$('#uiscale').value=prefs.scale;document.documentElement.dataset.theme=prefs.theme;$('#grid').style.setProperty('--cols',prefs.cols);$('#pgrid').style.setProperty('--cols',prefs.cols);$('#theme').value=prefs.theme;$('#cols').value=prefs.cols}
+const store=()=>{try{localStorage.setItem('kipro-ui',JSON.stringify(prefs))}catch{}};
+function savePrefs(){store();applyPrefs()}
+function setLive(v){live=v;prefs.live=v;store();renderMode()}
+$('#theme').onchange=e=>{prefs.theme=e.target.value;savePrefs()};
+$('#cols').onchange=e=>{prefs.cols=+e.target.value;savePrefs()};
+$('#uiscale').onchange=e=>{prefs.scale=e.target.value;savePrefs()};
+function showTab(n){$$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===n));
+  $('#control').hidden=$('#bar').hidden=n!=='control';$('#playback').hidden=$('#bar2').hidden=n!=='playback';$('#settings').hidden=n!=='settings';$('#saveTop').style.visibility=n==='settings'?'visible':'hidden';requestFit();if(n==='control'||n==='playback')requestAnimationFrame(fitAll)}
+$$('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+function renderMode(){$('#banner').hidden=live;requestFit();$('#live').checked=live;const c=$('#modeChip');c.classList.toggle('live',live);c.lastElementChild.textContent=live?'Live':'Dry run'}
+$('#live').onchange=async e=>{
+  const want=e.target.checked;
+  if(want&&!confirm('Turn LIVE MODE on? Commands will be sent to the real units.')){e.target.checked=false;return}
+  try{await api('/api/mode',{method:'POST',body:JSON.stringify({live:want})});setLive(want)}
+  catch(err){e.target.checked=!want;toast(err.message,true)}
+};
+
+// Clicking the Dry run / Live chip in the header does the same as the LIVE MODE checkbox in Settings.
+const flipMode=()=>{const c=$('#live');c.checked=!c.checked;c.dispatchEvent(new Event('change'))};
+$('#modeChip').onclick=flipMode;
+$('#modeChip').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flipMode()}};
+
+// Commands are sent without waiting: the bridge answers at once and reports each unit as it finishes,
+// so one slow or unreachable unit can't hold up the page or the other units' results.
+const PEND={};
+const busy=(n,on)=>$$(`.card[data-n="${CSS.escape(n)}"]`).forEach(el=>el.classList.toggle('busy',on));
+const CUED={};   // last cue timecode accepted by each unit (shown on the Playback card)
+function cmdDone(id,timedOut){
+  const p=PEND[id];if(!p)return;clearTimeout(p.timer);delete PEND[id];
+  p.left.forEach(n=>busy(n,false));
+  if(timedOut&&p.left.size)toast('No reply yet from '+[...p.left].join(', ')+' — check that unit',true)}
+function cmdResult(j){
+  const p=PEND[j.id];if(!p)return;
+  p.left.delete(j.device);busy(j.device,false);
+  const r=j.result||{};
+  if(r.ok&&!(r.value&&r.value.simulated)){if(p.action==='cue'&&p.args&&p.args.timecode){CUED[j.device]=(r.value&&r.value.timecode)||p.args.timecode;updateCard(j.device)}else if(p.action==='play'&&CUED[j.device]){delete CUED[j.device];updateCard(j.device)}}
+  if(r.ok&&(p.action==='next'||p.action==='prev')&&!(r.value&&r.value.simulated)){   // clip changed: forget the old cue, re-read the clip name now
+    delete CUED[j.device];updateCard(j.device);
+    clearTimeout(cmdResult.rf);cmdResult.rf=setTimeout(()=>api('/api/status?refresh=1').catch(()=>{}),600)}
+  if(r.ok&&p.action==='cue'&&r.value&&r.value.simulated&&!p.sim){p.sim=1;toast('Dry run: cue was not sent to the units',true)}
+  if(!r.ok)p.bad.push(r.error||j.device+': failed');
+  else if(p.action==='cue'&&r.value&&(r.value.note||r.value.matched===false)){
+    if(r.value.note)p.bad.push(r.value.note);
+    if(r.value.matched===false)p.bad.push(`${j.device}: cue sent but unit shows ${r.value.display||'?'}, not ${r.value.timecode}`)}
+  else if(r.value&&r.value.matched===false)p.odd.push(j.device);
+  if(r.ok&&r.value&&r.value.loaded)p.info.push(`${j.device}: loaded ${String(r.value.loaded).replace(/\.[^.]+$/,'')}`);
+  if(p.bad.length)toast(p.bad.join(' · '),true);else if(p.info.length&&!p.left.size)toast(p.info.join(' · '));else if(p.odd.length)toast('Unexpected state after '+p.action+': '+p.odd.join(', '),true);
+  if(!p.left.size)cmdDone(j.id)}
+async function cmd(action,targets,args){
+  if(!targets.length)return toast('Nothing selected',true);
+  const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  PEND[id]={action,args,left:new Set(targets),bad:[],odd:[],info:[],timer:setTimeout(()=>cmdDone(id,true),20000)};
+  targets.forEach(n=>busy(n,true));
+  try{await api('/api/command',{method:'POST',body:JSON.stringify({action,targets,args:args||{},wait:false,id})})}
+  catch(e){cmdDone(id);toast(e.message,true)}
+}
+
+// GANG selection is shared through the bridge, so every open browser shows the same ticked units.
+let selPending=0;
+async function pushSel(){
+  selPending++;
+  try{await api('/api/selection',{method:'POST',body:JSON.stringify({selected:[...sel]})})}
+  catch(e){toast('Could not share GANG selection: '+e.message,true)}
+  finally{selPending--}
+}
+function applySel(list){
+  if(selPending||!Array.isArray(list))return;           // our own change is still in flight: it wins
+  sel.clear();list.forEach(n=>{const d=devs.find(x=>x.name===n);if(d&&d.enabled)sel.add(n)});
+  syncChecks();devs.forEach(d=>updateCard(d.name))}
+
+// Record / Play / Stop buttons: on a ganged unit they act on the whole gang (no confirmation), on a unit that is not ganged only on that unit.
+const gangOr=n=>sel.has(n)?devs.filter(x=>x.enabled&&sel.has(x.name)).map(x=>x.name):[n];
+function makeCard(d,kind){
+  const el=document.createElement('div');el.className='card';el.dataset.n=d.name;el.dataset.k=kind;
+  const btns=kind==='play'?'<button class="ply" title="Play (every ganged unit if this unit is ganged)">▶</button><button class="stp" title="Stop (every ganged unit if this unit is ganged)">■</button>'
+                          :'<button class="rec" title="Record (every ganged unit if this unit is ganged)">●</button><button class="stp" title="Stop (every ganged unit if this unit is ganged)">■</button>';
+  el.innerHTML=`<label class="gang"><input type="checkbox"><span data-f="gl"> GANG</span></label>
+    <div class="row"><div class="tc"><b data-f="tc">--:--:--:--</b><small data-f="free"></small></div>
+    <div class="mid"><div class="nm" data-f="nm"></div><div class="st" data-f="st"></div></div>${btns}</div>`
+    +(kind==='play'?'<div class="cuerow"><button class="cnav" data-a="prev" title="Previous clip (every ganged unit if this unit is ganged)">◀◀ PREV</button><button class="cue" title="Cue to a timecode (applies to every ganged unit if this unit is ganged)">⏭ CUE</button><button class="cnav" data-a="next" title="Next clip (every ganged unit if this unit is ganged)">NEXT ▶▶</button><span class="pill" data-f="cuet" hidden></span></div>':'')
+    +`<div class="foot"><span class="pill clip" data-f="clip"></span><span class="pill ip" data-f="ip"></span></div>`;
+  $('[data-f=nm]',el).textContent=d.name;$('[data-f=ip]',el).textContent=d.ip||'no IP';
+  const box=$('input',el);box.checked=sel.has(d.name)&&d.enabled;box.disabled=!d.enabled;
+  box.onchange=e=>{if(!d.enabled){e.target.checked=false;sel.delete(d.name);return}e.target.checked?sel.add(d.name):sel.delete(d.name);syncChecks();pushSel()};
+  if(kind==='play'){
+    $('.ply',el).onclick=()=>cmd('play',gangOr(d.name));
+    $('.stp',el).onclick=()=>cmd('stop',gangOr(d.name));
+    $('.cue',el).onclick=()=>openCue(d.name);
+    $$('.cnav',el).forEach(b=>b.onclick=()=>clipNav(b.dataset.a,d.name));
+    const cp=$('[data-f=clip]',el);cp.classList.add('pick');cp.onclick=()=>openClips(d.name);cp.title='Click to choose a clip';
+  }else{
+    $('.rec',el).onclick=()=>cmd('record',gangOr(d.name));
+    $('.stp',el).onclick=()=>cmd('stop',gangOr(d.name));
+  }
+  return el;
+}
+function buildGrid(){
+  Object.keys(TK).forEach(k=>delete TK[k]);
+  const g=$('#grid'),p=$('#pgrid');g.innerHTML='';p.innerHTML='';
+  devs.forEach(d=>{g.appendChild(makeCard(d,'rec'));p.appendChild(makeCard(d,'play'))});
+  devs.forEach(d=>updateCard(d.name));
+  count();
+}
+// ---- local timecode clock: count frames between polls so the display runs smoothly ----
+const TK={};   // per unit: {nom,df,rate,day,base,t0,run,last,upd,rcv,shown,el,txt}
+const isNtsc=fps=>Math.abs(fps-Math.round(fps))>0.01;
+const nomOf=fps=>Math.round(fps),realOf=fps=>isNtsc(fps)?Math.round(fps)*1000/1001:fps;
+const dropOf=nom=>nom>=60?4:2;
+function tcParse(t){const m=/^(\d\d)[:;.](\d\d)[:;.](\d\d)[:;.,](\d\d)$/.exec(String(t).trim());return m?{h:+m[1],m:+m[2],s:+m[3],f:+m[4]}:null}
+function tcToFrames(p,nom,df){const mins=p.h*60+p.m;let n=(mins*60+p.s)*nom+p.f;if(df)n-=dropOf(nom)*(mins-Math.floor(mins/10));return n}
+function framesToTc(n,nom,df){
+  if(df){const d=dropOf(nom),per10=nom*600-d*9,perMin=nom*60-d,D=Math.floor(n/per10),M=n%per10;n+=d*9*D+(M>d?d*Math.floor((M-d)/perMin):0)}
+  const f=n%nom;let t=Math.floor(n/nom);const s=t%60;t=Math.floor(t/60);
+  const m=t%60,h=Math.floor(t/60)%24,z=v=>String(v).padStart(2,'0');
+  return `${z(h)}:${z(m)}:${z(s)}${df?';':':'}${z(f)}`}
+const dayOf=(nom,df)=>tcToFrames({h:23,m:59,s:59,f:nom-1},nom,df)+1;
+const tcText=(k,fr)=>framesToTc(((fr%k.day)+k.day)%k.day,k.nom,k.df);
+const fmtFps=f=>String(+(+f).toFixed(3));
+function rateLabel(s){
+  if(!s.fps)return'rate ?';
+  const nt=isNtsc(s.fps)&&Math.round(s.fps)>=30;   // DF / NDF only exists at 29.97 and 59.94
+  return fmtFps(s.fps)+(nt?(s.drop_frame===true?' DF':s.drop_frame===false?' NDF':' ?'):'')}
+function rateTip(s,fp){
+  const how=!s.fps?'Frame rate unknown: choose "TC rate" for this unit in Settings so the timecode can count smoothly.'
+    :fmtFps(s.fps)+' fps, '+(s.drop_frame===true?'drop-frame (DF)':s.drop_frame===false?'non-drop (NDF)':'drop-frame setting unknown (choose "TC rate" in Settings)')
+     +' - '+(s.fps_source==='manual'?'set in Settings':'read from the unit ('+String(s.fps_source||'').replace(/^unit:/,'')+')');
+  return how+(fp?' · media free '+fp:'')}
+// Take a new poll sample: decide whether the timecode is running, and (re)anchor the local clock to it.
+function tcSample(n,s,b,p){
+  const nom=nomOf(s.fps),df=!!s.drop_frame&&isNtsc(s.fps)&&nom>=30,rate=realOf(s.fps),now=performance.now();
+  const fr=tcToFrames(p,nom,df);let k=TK[n];
+  if(k&&k.upd===s.updated){k.el=b;return}
+  if(!k||k.nom!==nom||k.df!==df||k.rate!==rate){TK[n]={nom,df,rate,day:dayOf(nom,df),base:fr,t0:now,rcv:now,run:false,last:fr,upd:s.updated,shown:fr,el:b};return}
+  let d=fr-k.last;if(d>k.day/2)d-=k.day;else if(d<-k.day/2)d+=k.day;
+  // Judge motion on the bridge's own clock (s.updated), so network jitter can't fool it: running = about 1 frame per frame-time.
+  const wall=s.updated-k.upd,ratio=wall>0?d/(wall*rate):0,run=d!==0&&ratio>0.7&&ratio<1.4;
+  if(run){
+    let dr=fr-(k.base+(now-k.t0)*rate/1000);if(dr>k.day/2)dr-=k.day;else if(dr<-k.day/2)dr+=k.day;
+    if(k.run&&Math.abs(dr)<=3)k.base+=dr/2;else{k.base=fr;k.t0=now;k.shown=fr}   // small drift: ease toward the unit; big jump: snap
+  }else{k.base=fr;k.t0=now}
+  k.run=run;k.last=fr;k.upd=s.updated;k.rcv=now;k.el=b;if(!run)k.shown=fr;
+}
+function tcUpdate(n,el,s,on){
+  const b=$('[data-f=tc]',el),key=n+'|'+(el.dataset.k||'');
+  $('.tc',el).classList.toggle('df',!!(on&&s.timecode&&s.fps&&s.drop_frame));
+  if(!on||!s.timecode){delete TK[key];b.textContent='--:--:--:--';return}
+  const p=s.fps?tcParse(s.timecode):null;
+  if(!p||p.f>=nomOf(s.fps)){delete TK[key];b.textContent=s.timecode;return}   // rate unknown or doesn't fit: show what the unit sent
+  tcSample(key,s,b,p);const k=TK[key];b.textContent=k.txt=tcText(k,k.run?k.shown:k.last);
+}
+function tcTick(){
+  const now=performance.now(),stale=Math.max(5000,((cfg&&cfg.poll&&cfg.poll.interval)||1)*3000);
+  for(const n in TK){const k=TK[n];if(!k.run||!k.el||!k.el.isConnected)continue;
+    if(now-k.rcv>stale){k.run=false;k.shown=k.last;k.el.textContent=k.txt=tcText(k,k.last);continue}   // samples stopped arriving: don't run on blindly
+    let fr=Math.floor(k.base+(now-k.t0)*k.rate/1000);
+    const back=k.shown-fr;if(back>0&&back<=3)fr=k.shown;   // never step backwards after a small correction
+    k.shown=fr;const t=tcText(k,fr);if(k.txt!==t){k.txt=t;k.el.textContent=t}}
+  requestAnimationFrame(tcTick)}
+requestAnimationFrame(tcTick);
+// Shrink a line's text just enough to fit its box (never below 9px), instead of cutting it off with "...".
+function fit(el){
+  const w=el.clientWidth,t=el.textContent;if(!w)return;
+  if(el._ft===t&&el._fw===w)return;el._ft=t;el._fw=w;el.style.fontSize='';
+  let fs=parseFloat(getComputedStyle(el).fontSize);
+  while(el.scrollWidth>el.clientWidth&&fs>9){fs-=.5;el.style.fontSize=fs+'px'}}
+const fitAll=()=>$$('.card [data-f=st],.card [data-f=nm]').forEach(e=>{e._fw=0;fit(e)});
+addEventListener('resize',()=>requestAnimationFrame(fitAll));
+const isPlay=t=>{t=String(t||'').toLowerCase();return /forward|play/.test(t)&&!/step|error|pause|\dx/.test(t)};
+function updateCard(n){$$(`.card[data-n="${CSS.escape(n)}"]`).forEach(el=>updateOne(n,el))}
+function updateOne(n,el){
+  const d=devs.find(x=>x.name===n);if(!d)return;
+  const s=stat[n]||{},watch=d.enabled||d.monitor,on=watch&&!!s.online,f=k=>$(`[data-f=${k}]`,el);
+  tcUpdate(n,el,s,on);
+  if(on&&s.system_name)UNAME[n]=String(s.system_name).trim();
+  f('nm').textContent=UNAME[n]||d.name;f('nm').title=UNAME[n]&&UNAME[n]!==d.name?'Unit name: '+UNAME[n]+' (listed as '+d.name+' in Settings)':'';
+  const rl=on&&s.timecode?rateLabel(s):'',fp=on&&s.free_percent!=null?s.free_percent+'%':'';
+  f('free').textContent=rl&&fp?rl+' · '+fp:rl||(fp?'free '+fp:'TC');
+  f('free').title=on?rateTip(s,fp):'';
+  f('st').textContent=!watch?'Disabled':on?pretty(s.state)+(s.simulated?' (sim)':''):'OFFLINE';
+  const clipTxt=on&&s.clip?s.clip:'';
+  f('clip').textContent=clipTxt;
+  f('clip').title=clipTxt?'Current clip: '+clipTxt+(el.dataset.k==='play'?' (click to choose another clip)':''):(!on&&s.error?s.error:'');
+  f('gl').textContent=d.enabled?' GANG':d.monitor?' MONITOR':' OFF';
+  el.classList.toggle('recording',on&&/record/i.test(s.state||''));
+  el.classList.toggle('playing',on&&isPlay(s.state));
+  el.classList.toggle('selected',sel.has(n));
+  el.classList.toggle('offline',watch&&!on);el.classList.toggle('disabled',!watch);
+  el.classList.toggle('monitor',!d.enabled&&!!d.monitor);
+  const box=$('input',el);
+  if(!d.enabled){sel.delete(n);box.checked=false;el.classList.remove('selected');count()}
+  box.disabled=!d.enabled;$$('button',el).forEach(b=>b.disabled=!d.enabled);
+  const ct=$('[data-f=cuet]',el);if(ct){const c=d.enabled?CUED[n]:'';ct.hidden=!c;ct.textContent=c?'CUE '+c:'';ct.title=c?'Last cue sent to this unit':''}
+  fit(f('st'));fit(f('nm'));
+}
+function count(){$('#selCount').textContent=$('#selCount2').textContent=`GANG UNITS (${sel.size} selected):`}
+function syncChecks(){$$('.card').forEach(c=>{const d=devs.find(x=>x.name===c.dataset.n),box=$('input',c);box.disabled=!d||!d.enabled;box.checked=!!d&&d.enabled&&sel.has(c.dataset.n);c.classList.toggle('selected',box.checked)});count()}
+$('#selAll').onclick=()=>{devs.filter(d=>d.enabled).forEach(d=>sel.add(d.name));syncChecks();pushSel()};
+$('#clr').onclick=()=>{sel.clear();syncChecks();pushSel()};
+$('#gRec').onclick=()=>cmd('record',[...sel]);
+$('#gStop').onclick=()=>cmd('stop',[...sel]);
+// ---- Playback tab: gang bar and the cue dialog
+$('#selAll2').onclick=$('#selAll').onclick;$('#clr2').onclick=$('#clr').onclick;
+$('#gPlay').onclick=()=>cmd('play',[...sel]);
+$('#gStop2').onclick=()=>cmd('stop',[...sel]);
+$('#gCue').onclick=()=>openCue(null);
+let cueTargets=[],cueLast='00:00:00:00';
+// A cue on a ganged unit goes to every ganged unit; a cue on a unit that is not ganged goes to that unit alone.
+function openCue(name){
+  const gang=devs.filter(x=>x.enabled&&sel.has(x.name)).map(x=>x.name);
+  if(name&&!sel.has(name))cueTargets=[name];else cueTargets=gang;
+  if(!cueTargets.length)return toast('Nothing selected',true);
+  $('#cueFor').textContent=(cueTargets.length>1?'Gang: ':'Unit: ')+cueTargets.map(n=>UNAME[n]&&UNAME[n]!==n?`${n} (${UNAME[n]})`:n).join(', ');
+  $('#cueMode').textContent=scanMode?'Mode: SCAN - each unit loads the clip that holds this timecode':'Mode: SINGLE CLIP - cues inside the clip each unit has loaded';
+  const inp=$('#cueTc');inp.value=cueLast;$('#cueErr').textContent='';$('#cueModal').hidden=false;
+  setTimeout(()=>{inp.focus();inp.select()},0)}
+const closeCue=()=>{$('#cueModal').hidden=true};
+function cueFormat(v){const d=v.replace(/\D/g,'').slice(0,8);return (d.match(/.{1,2}/g)||[]).join(':')}
+// Check the timecode against every target's own frame rate (units can run different rates).
+function cueCheck(v){
+  const p=/^(\d\d):(\d\d):(\d\d):(\d\d)$/.exec(v);
+  if(!p)return'Enter 8 digits: hours, minutes, seconds, frames';
+  const h=+p[1],m=+p[2],sc=+p[3],f=+p[4];
+  if(h>23||m>59||sc>59)return'Not a valid time of day';
+  for(const n of cueTargets){
+    const st=stat[n]||{};if(!st.fps)continue;
+    const nom=nomOf(st.fps);
+    if(f>=nom)return`${n}: frame ${p[4]} does not exist at ${fmtFps(st.fps)} fps (max ${nom-1})`}
+  // Dropped frame numbers are not checked or moved here: the bridge corrects them for each unit from its own clip,
+  // so a gang that mixes 29.97 DF (+2) and 59.94 DF (+4) gets the right value on every unit.
+  return''}
+function doCue(){
+  const v=$('#cueTc').value;
+  const err=cueCheck(v);
+  if(err){$('#cueErr').textContent=err;return}
+  cueLast=v;const t=cueTargets.slice();closeCue();
+  cmd('cue',t,scanMode?{timecode:v,find:'on'}:{timecode:v})}
+$('#cueTc').oninput=e=>{const i=e.target;i.value=cueFormat(i.value);$('#cueErr').textContent=''};
+$('#cueTc').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doCue()}else if(e.key==='Escape')closeCue()};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#cueModal').hidden)closeCue();if(!$('#clipModal').hidden)closeClips()}});
+$('#cueGo').onclick=doCue;$('#cueNo').onclick=closeCue;
+// ---- CUES LIST (both tabs share one list): MARK stamps the first unit's timecode (and clip name, as a reference only)
+// into rows 1-20, wrapping round. RECALL off: clicking a row loads it into the next Cue dialog. RECALL on: it cues the gang at once.
+const CUES_KEY='kipro-cues',CUE_TC=/^\d\d:\d\d:\d\d[:;]\d\d$/;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CUE_N=20;
+let clrArm=0,clrTimer,scanMode=false;
+try{scanMode=localStorage.getItem('kipro-scan')==='1'}catch{}   // MODE: SINGLE CLIP (cue inside the loaded clip) or SCAN (load the clip that holds the timecode)
+let cueMarks=Array.from({length:CUE_N},()=>({t:'',c:''})),cueNext=0,recallOn=false;   // recall always starts off after a reload
+try{const j=JSON.parse(localStorage.getItem(CUES_KEY)||'null');
+  if(j&&Array.isArray(j.m)){cueMarks=Array.from({length:CUE_N},(_,i)=>{const x=j.m[i],t=typeof x==='string'?x:x&&x.t;
+    return{t:CUE_TC.test(t||'')?t:'',c:x&&typeof x==='object'&&typeof x.c==='string'?x.c.slice(0,120):''}});cueNext=((+j.n||0)%CUE_N+CUE_N)%CUE_N}}catch{}
+const clipShort=c=>String(c||'').replace(/\.[^.]+$/,'');
+function renderCues(jump){
+  const last=(cueNext+CUE_N-1)%CUE_N;
+  const h='<h3>CUES LIST</h3><div class="crs">'+cueMarks.map((m,i)=>`<div class="cr${m.t?'':' empty'}${m.t&&i===last?' last':''}" data-i="${i}"`
+    +(m.t?` title="${recallOn?'Click to cue the gang to this timecode now':'Click to use as the next Cue timecode'}${m.c?' - '+esc(m.c):''}"`:'')
+    +`><i>${i+1}</i><span class="ct"><b>${m.t||'--:--:--:--'}</b>${m.t&&m.c?`<small>${esc(clipShort(m.c))}</small>`:''}</span></div>`).join('')
+    +`</div><div class="mrow"><button class="rcl${recallOn?' on':''}" type="button" title="${recallOn?'RECALL is ON: clicking a row cues the selected units immediately (using the MODE below). Click to turn off.':'RECALL is OFF: clicking a row only loads the next Cue dialog. Click to turn on (rows then cue immediately).'}">RECALL ${recallOn?'ON':'OFF'}</button><button class="mark" type="button">MARK</button></div><button class="mode${scanMode?' scan':''}" type="button" title="${scanMode?'SCAN: a cue loads, on each unit, whichever clip holds the timecode, then cues. Click for SINGLE CLIP.':'SINGLE CLIP: a cue only works inside the clip each unit has loaded. Click for SCAN (each unit loads the clip that holds the timecode).'}">MODE: ${scanMode?'SCAN':'SINGLE CLIP'}</button><button class="clr${clrArm?' arm':''}" type="button" title="Empty the whole cues list (click twice)">${clrArm?'CLICK AGAIN TO CLEAR':'CLEAR LIST'}</button>`;
+  $$('.cues').forEach(e=>{const old=$('.crs',e),top=old?old.scrollTop:0;
+    e.innerHTML=h;e.classList.toggle('recall',recallOn);
+    if(e.closest('#control')){   // Recording tab: only MARK and CLEAR LIST work - RECALL, MODE and row clicks are Playback-only
+      e.classList.remove('recall');
+      const r=$('.rcl',e),m=$('.mode',e),t='Playback tab only';
+      r.disabled=m.disabled=true;r.classList.remove('on');r.textContent='RECALL OFF';r.title=m.title=t;
+      $$('.cr[title]',e).forEach(x=>x.removeAttribute('title'))}
+    const box=$('.crs',e);box.scrollTop=top;
+    const l=jump&&$('.cr.last',e);if(l)l.scrollIntoView({block:'nearest'})})}
+// The timecode as shown on the first unit's card (the units run the same code, so one is enough), plus that unit's clip.
+function firstMark(){
+  for(const d of devs){
+    if(!(d.enabled||d.monitor))continue;
+    const n=d.name,s=stat[n]||{};if(!s.online||!s.timecode)continue;
+    const k=TK[n+'|rec']||TK[n+'|play'];
+    return{t:(k&&k.txt)||String(s.timecode),c:s.clip?String(s.clip).trim():''}}
+  return null}
+function markCue(){
+  const m=firstMark();
+  if(!m||!CUE_TC.test(m.t))return toast('No timecode to mark - the first unit is offline or not sending one',true);
+  cueMarks[cueNext]=m;cueNext=(cueNext+1)%CUE_N;
+  try{localStorage.setItem(CUES_KEY,JSON.stringify({m:cueMarks,n:cueNext}))}catch{}
+  renderCues(true)}
+// RECALL on: cue every ganged unit now (same rules as the Cue dialog: frame-rate check per unit).
+function recallNow(tc){
+  const gang=devs.filter(x=>x.enabled&&sel.has(x.name)).map(x=>x.name);
+  if(!gang.length)return toast('Nothing selected - tick the units to cue first',true);
+  cueTargets=gang;
+  const v=cueFormat(tc),err=cueCheck(v);
+  if(err)return toast(err,true);
+  cueLast=v;
+  cmd('cue',gang,scanMode?{timecode:v,find:'on'}:{timecode:v})}
+addEventListener('click',e=>{
+  if(e.target.closest('.mark'))return markCue();
+  if(e.target.closest('.rcl')){if(e.target.closest('#control'))return;recallOn=!recallOn;return renderCues()}
+  if(e.target.closest('.mode')){if(e.target.closest('#control'))return;scanMode=!scanMode;try{localStorage.setItem('kipro-scan',scanMode?'1':'0')}catch{}return renderCues()}
+  if(e.target.closest('.clr')){
+    if(!clrArm){clrArm=1;clearTimeout(clrTimer);clrTimer=setTimeout(()=>{clrArm=0;renderCues()},3000);return renderCues()}
+    clearTimeout(clrTimer);clrArm=0;cueMarks=Array.from({length:CUE_N},()=>({t:'',c:''}));cueNext=0;
+    try{localStorage.setItem(CUES_KEY,JSON.stringify({m:cueMarks,n:cueNext}))}catch{}
+    return renderCues()}
+  const r=e.target.closest('#playback .cues .cr[data-i]'),m=r&&cueMarks[+r.dataset.i];   // rows act only on the Playback tab
+  if(!m||!m.t)return;
+  if(recallOn)recallNow(m.t);
+  else{cueLast=cueFormat(m.t);toast(`Next Cue will open at ${m.t}`)}});
+renderCues();
+$('#cueModal').onmousedown=e=>{if(e.target.id==='cueModal')closeCue()};
+
+// ---- clip picker (Playback tab): click a unit's clip name while it is stopped / idle / paused ----
+// Choosing a clip loads it, which parks the unit on that clip's first frame. On a ganged unit it loads on every
+// ganged unit (units that do not have a clip of that name report an error).
+let clipUnit='',clipList=[],clipHi=0;
+const clipKey=x=>String(x||'').replace(/\.[^.]+$/,'').toLowerCase();
+const closeClips=()=>{$('#clipModal').hidden=true};
+function renderClips(){
+  const q=$('#clipFilter').value.trim().toLowerCase(),cur=clipKey((stat[clipUnit]||{}).clip);
+  const shown=clipList.filter(c=>!q||c.toLowerCase().includes(q));
+  clipHi=Math.min(Math.max(clipHi,0),Math.max(shown.length-1,0));
+  const body=$('#clipBody');body.innerHTML='';
+  if(!shown.length){body.innerHTML='<div class="mut">'+(clipList.length?'No clip matches that filter':'No clips on this unit')+'</div>';return}
+  shown.forEach((c,i)=>{const e=document.createElement('div');e.className='clipitem'+(clipKey(c)===cur?' cur':'')+(i===clipHi?' hi':'');
+    e.textContent=c;e.onclick=()=>loadClip(c);body.appendChild(e)});
+  const t=$('.clipitem.cur',body)||$('.clipitem.hi',body);if(t)t.scrollIntoView({block:'nearest'});
+}
+const shownClips=()=>{const q=$('#clipFilter').value.trim().toLowerCase();return clipList.filter(c=>!q||c.toLowerCase().includes(q))};
+function loadClip(name){
+  const t=gangOr(clipUnit);closeClips();cmd('load',t,{clip:name})}
+async function openClips(n){
+  const d=devs.find(x=>x.name===n),s=stat[n]||{};
+  if(!d||!d.enabled)return;
+  if(!s.online)return toast(n+' is offline',true);
+  if(/record/i.test(s.state||'')||isPlay(s.state)||/forward|reverse|rew|ff|scan/i.test(s.state||''))return toast('Stop '+n+' first, then choose a clip',true);
+  clipUnit=n;clipList=[];clipHi=0;
+  const t=gangOr(n);
+  $('#clipFor').textContent=(t.length>1?'Loads on the gang: ':'Unit: ')+t.join(', ');
+  $('#clipFilter').value='';$('#clipBody').innerHTML='<div class="mut">Reading clips…</div>';$('#clipModal').hidden=false;
+  setTimeout(()=>$('#clipFilter').focus(),0);
+  try{
+    const j=await api('/api/command',{method:'POST',body:JSON.stringify({action:'clips',targets:[n],wait:true})});
+    const r=((j||{}).results||{})[n]||{};
+    if(!r.ok)throw new Error(r.error||'could not read the clip list');
+    clipList=(r.value&&r.value.clips)||[];renderClips();
+  }catch(e){$('#clipBody').innerHTML='';const m=document.createElement('div');m.className='mut';m.textContent=e.message;$('#clipBody').appendChild(m)}
+}
+$('#clipFilter').oninput=()=>{clipHi=0;renderClips()};
+$('#clipFilter').onkeydown=e=>{
+  const sh=shownClips();
+  if(e.key==='ArrowDown'){e.preventDefault();clipHi=Math.min(clipHi+1,sh.length-1);renderClips()}
+  else if(e.key==='ArrowUp'){e.preventDefault();clipHi=Math.max(clipHi-1,0);renderClips()}
+  else if(e.key==='Enter'){e.preventDefault();if(sh[clipHi])loadClip(sh[clipHi])}};
+// PREV / NEXT CLIP buttons on a Playback card: on a ganged unit they act on the whole gang. Like the clip picker,
+// they are refused while the unit is recording or playing (a stopped / idle / paused unit changes clip).
+function clipNav(a,n){
+  const s=stat[n]||{},t=gangOr(n);
+  if(!s.online)return toast(n+' is offline',true);
+  const busyU=t.find(x=>{const st=(stat[x]||{}).state||'';return /record/i.test(st)||isPlay(st)||/forward|reverse|rew|ff|scan/i.test(st)});
+  if(busyU)return toast('Stop '+busyU+' first, then change clip',true);
+  cmd(a,t)}
+const clipStep=a=>{cmd(a,gangOr(clipUnit));setTimeout(()=>{if(!$('#clipModal').hidden)renderClips()},1500)};
+$('#clipPrev').onclick=()=>clipStep('prev');$('#clipNext').onclick=()=>clipStep('next');
+$('#clipNo').onclick=closeClips;
+$('#clipModal').onmousedown=e=>{if(e.target.id==='clipModal')closeClips()};
+$('#allStop').onclick=()=>{const enabled=devs.filter(d=>d.enabled);if(!enabled.length)return;if(!confirm(`Stop all ${enabled.length} enabled machine(s)?\n\nThis will send STOP to every enabled machine.`))return;cmd('stop',enabled.map(d=>d.name));};
+
+function addRow(d={}){
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td class="n"></td><td><input data-k="name"></td><td><input data-k="ip" placeholder="blank = off"></td>
+    <td><input data-k="port" type="number" min="1" max="65535"></td>
+    <td><input data-k="password" type="password" autocomplete="new-password"></td>
+    <td><select data-k="tcrate"><option value="auto">Auto</option><option value="23.976">23.976</option><option value="24">24</option><option value="25">25</option><option value="29.97-df">29.97 DF</option><option value="29.97-ndf">29.97 NDF</option><option value="30">30</option><option value="50">50</option><option value="59.94-df">59.94 DF</option><option value="59.94-ndf">59.94 NDF</option><option value="60">60</option></select></td>
+    <td><select data-k="mode"><option value="enabled">Control</option><option value="monitor">Monitor only</option><option value="off">Off</option></select></td><td><button class="x" title="Remove">✕</button></td>`;
+  const v=k=>$(`[data-k=${k}]`,tr);
+  v('name').value=d.name||'';v('ip').value=d.ip||'';v('port').value=d.port||80;v('tcrate').value=d.tc_rate||'auto';
+  v('mode').value=d.enabled===false?(d.monitor?'monitor':'off'):'enabled';v('password').placeholder=d.has_password?'(unchanged)':'';
+  if(d.has_password!==undefined)tr.dataset.orig=d.name;
+  $('.x',tr).onclick=()=>{tr.remove();syncCount()};
+  $('#rows').appendChild(tr);
+}
+function buildSettings(){
+  $('#rows').innerHTML='';cfg.devices.forEach(d=>addRow(d));
+  const p=$('#poll'),v=cfg.poll.interval;
+  if(![...p.options].some(o=>+o.value===v))p.add(new Option(v+' s',v));
+  p.value=v;
+  $('#saveNote').textContent=cfg.editable?'':'Read-only: the bridge was started without a config file.';
+  $('#save').disabled=$('#saveTop').disabled=!cfg.editable;syncCount();
+}
+for(let i=1;i<=MAX;i++)$('#count').add(new Option(i+(i>1?' units':' unit'),i));
+const nextName=()=>{const used=new Set($$('#rows [data-k=name]').map(i=>i.value.trim().toLowerCase()));let i=1;while(used.has('kp'+i))i++;return'KP'+i};
+// IP check: blank is fine; digits-and-dots must be a real IPv4 (4 numbers 0-255, no leading zeros); otherwise IPv6 or a hostname.
+function ipProblem(v){
+  v=v.trim();if(!v)return'';v=v.replace(/^\[|\]$/g,'');if(!v)return'Not a valid IP address or hostname';
+  if(/^[0-9.]+$/.test(v)){
+    const o=v.split('.');
+    if(o.length!==4||o.some(x=>x===''))return'An IPv4 address needs four numbers separated by dots, like 192.168.1.101';
+    const bad=o.find(x=>+x>255);if(bad!==undefined)return bad+' is not valid: each number must be 0-255';
+    const z=o.find(x=>x.length>1&&x[0]==='0');if(z!==undefined)return'Remove the leading zero in "'+z+'" (e.g. 010 should be 10)';
+    return''}
+  if(v.includes(':'))return/^[0-9a-fA-F:.]+$/.test(v)?'':'Not a valid IPv6 address';
+  return/^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/.test(v)?'':'Not a valid IP address or hostname'}
+const ipKey=(ip,port)=>ip.trim().replace(/^\[|\]$/g,'').toLowerCase()+':'+(+port||80);
+const rowName=tr=>$('[data-k=name]',tr).value.trim()||'(unnamed)';
+// Rows whose IP:port repeats an earlier row. The first row using an IP keeps it.
+function findDups(){
+  const seen=new Map(),dups=[];
+  $$('#rows tr').forEach(tr=>{
+    const ip=$('[data-k=ip]',tr).value.trim();if(!ip)return;
+    const k=ipKey(ip,$('[data-k=port]',tr).value);
+    if(seen.has(k))dups.push({tr,first:seen.get(k),ip});else seen.set(k,tr)});
+  return dups}
+// Live feedback: blank IP forces Off; repeated IP is outlined red.
+function markRows(){
+  $$('#rows tr').forEach(tr=>{
+    const ipEl=$('[data-k=ip]',tr),m=$('[data-k=mode]',tr),blank=!ipEl.value.trim();
+    if(blank){if(!m.disabled&&m.value!=='off')tr.dataset.prev=m.value;m.value='off';m.disabled=true;m.title='No IP address: unit is Off'}
+    else if(m.disabled){m.disabled=false;m.title='';m.value=tr.dataset.prev||'enabled'}
+    const pr=ipProblem(ipEl.value);ipEl.classList.toggle('dup',!!pr);ipEl.title=pr});
+  findDups().forEach(({tr,first,ip})=>{const e=$('[data-k=ip]',tr);if(e.title)return;e.classList.add('dup');
+    e.title=`Same IP as ${rowName(first)} (${ip}). It will be cleared and this unit set to Off on Save & apply.`})}
+$('#rows').addEventListener('input',markRows);
+function syncCount(){
+  markRows();
+  const n=$$('#rows tr').length,c=$('#count');
+  if(n&&![...c.options].some(o=>+o.value===n))c.add(new Option(n+' units',n));
+  c.value=n;c.disabled=!cfg.editable;$('#add').disabled=!cfg.editable||n>=MAX;
+}
+$('#count').onchange=e=>{
+  const n=+e.target.value,rows=()=>$$('#rows tr');
+  while(rows().length<n)addRow({name:nextName()});
+  while(rows().length>n)rows().pop().remove();
+  syncCount();
+};
+$('#add').onclick=()=>{if($$('#rows tr').length>=MAX)return toast('Maximum is '+MAX+' units',true);addRow({name:nextName()});syncCount()};
+async function saveConfig(){
+  const rows=$$('#rows tr');
+  const devices=rows.map(tr=>{const v=k=>$(`[data-k=${k}]`,tr);
+    return{name:v('name').value.trim(),ip:v('ip').value.trim(),port:+v('port').value||80,enabled:v('mode').value==='enabled',monitor:v('mode').value==='monitor',tc_rate:v('tcrate').value,password:v('password').value,orig:tr.dataset.orig||undefined}});
+  const names=devices.map(d=>d.name.toLowerCase());
+  if(!devices.length||devices.length>MAX)return toast('Use between 1 and '+MAX+' units',true);
+  if(devices.some(d=>!d.name)||new Set(names).size!==names.length)return toast('Every unit needs a unique name',true);
+  const badIp=devices.find(d=>d.ip&&(/[\s\/@?#]/.test(d.ip)||ipProblem(d.ip))),badPort=devices.find(d=>!Number.isInteger(d.port)||d.port<1||d.port>65535);
+  if(badIp)return toast(badIp.name+': '+(ipProblem(badIp.ip)||'enter a plain IP address or hostname (no http://, slashes or port)')+', or leave it blank',true);
+  if(badPort)return toast(badPort.name+': port must be 1-65535',true);
+  // Same IP on more than one unit: report it, but let the user carry on. Later repeats are blanked and set to Off.
+  const dups=findDups();
+  if(dups.length){
+    const lines=dups.map(x=>`  \u2022 ${rowName(x.tr)} uses ${x.ip}, already used by ${rowName(x.first)}`).join('\n');
+    if(!confirm(`Duplicate IP address:\n\n${lines}\n\nEach IP can belong to only one unit. If you continue, the IP is cleared on the repeated unit(s) and they are set to Off.\n\nSave anyway?`)){
+      $('[data-k=ip]',dups[0].tr).focus();return}
+    dups.forEach(x=>{const i=rows.indexOf(x.tr);devices[i].ip='';$('[data-k=ip]',x.tr).value=''});
+  }
+  devices.forEach(d=>{if(!d.ip){d.enabled=false;d.monitor=false}});   // no IP = Off
+  try{await api('/api/config',{method:'PUT',body:JSON.stringify({devices,interval:+$('#poll').value})});
+    showTab('control');toast(dups.length?`Saved — ${dups.length} duplicate IP${dups.length>1?'s':''} cleared, unit${dups.length>1?'s':''} set to Off`:'Saved — units reloaded');await loadAll()}
+  catch(e){toast(e.message,true)}
+}
+$('#save').onclick=$('#saveTop').onclick=saveConfig;
+
+// ---- network access (bridge listen address + token) ----
+let net=null;
+async function loadNet(){
+  try{net=await api('/api/network')}catch(e){net=null}
+  if(!net){$('#netSet').style.display='none';return}
+  $('#netSet').style.display='';
+  $('#exitApp').style.display=net.local_client===false?'none':'';   // Exit is only for the computer running the bridge
+  const box=$('#lan'),t=$('#netToken'),lock=!net.editable;
+  box.checked=net.lan_access;box.disabled=lock||net.host_locked;
+  t.value='';t.type='password';$('#tokShow').textContent='Show';
+  t.disabled=$('#tokGen').disabled=lock||net.token_locked;
+  $('#netApply').disabled=lock||(net.host_locked&&net.token_locked);
+  t.placeholder=net.token_set?'set - type to change':'8+ characters, no spaces';
+  const n=[];
+  if(net.host_locked)n.push('Listen address was set with --host on the command line.');
+  if(net.token_locked)n.push('Token comes from the command line / KIPRO_TOKEN.');
+  if(net.lan_access&&net.urls.length)n.push('Other computers browse to: '+net.urls.join('   '));
+  $('#netNote').textContent=n.join(' ')||'Off = only this computer can open the page, no token needed. The token is only asked for while this is on.'}
+$('#tokShow').onclick=()=>{const t=$('#netToken');t.type=t.type==='password'?'text':'password';$('#tokShow').textContent=t.type==='password'?'Show':'Hide'};
+$('#tokGen').onclick=()=>{const a=new Uint8Array(16),t=$('#netToken');crypto.getRandomValues(a);
+  t.value=[...a].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');t.type='text';$('#tokShow').textContent='Hide'};
+$('#netApply').onclick=async()=>{
+  if(!net)return;
+  const lan=$('#lan').checked,tk=$('#netToken').value.trim();
+  if(lan&&!net.token_set&&!tk)return toast('Enter or generate a token before turning on network access',true);
+  if(tk&&(tk.length<8||tk.length>128||/\s/.test(tk)))return toast('Token must be 8-128 characters with no spaces',true);
+  if(lan===net.lan_access&&!tk)return toast('Nothing to change');
+  const remote=!['localhost','127.0.0.1','::1','[::1]'].includes(location.hostname);
+  if(lan&&!net.lan_access&&!confirm('Turn on network access?\n\nAnyone on your network who has the token can start and stop recordings on every unit. The connection is not encrypted, so use it on a trusted network only.'))return;
+  if(!lan&&net.lan_access&&remote&&!confirm('This browser is connected from another computer. Turning network access off will disconnect it.\n\nContinue?'))return;
+  try{
+    await api('/api/network',{method:'PUT',body:JSON.stringify({lan_access:lan,token:tk||undefined})});
+    if(tk){token=tk;sessionStorage.setItem('kipro-token',tk)}
+    toast(lan?'Network access on - restarting the listener…':'Network access off - restarting the listener…');
+    setTimeout(loadNet,2000)}
+  catch(e){toast(e.message,true)}};
+
+function closed(){
+  gone=true;if(es)es.close();
+  document.body.innerHTML='<div class="gone">Ki Pro controller has closed.<br><small class="mut">You can close this tab.</small></div>';
+  try{window.close()}catch{}
+}
+$('#exitApp').onclick=async()=>{
+  if(!confirm('Exit the Ki Pro controller?\n\nThe program will close. Units keep doing what they are doing (a recording in progress keeps recording).'))return;
+  try{await api('/api/shutdown',{method:'POST',body:'{}'})}
+  catch(e){if(!(e instanceof TypeError)){toast(e.message,true);return}}   // TypeError = connection dropped = it exited
+  closed();
+};
+
+let et;
+function connect(){
+  if(es)es.close();
+  es=new EventSource('/api/events'+(token?'?token='+encodeURIComponent(token):''));
+  es.onopen=()=>clearTimeout(et);
+  es.onerror=()=>{clearTimeout(et);if(gone)return;
+    if(es.readyState===2){et=setTimeout(loadAll,3000);return}   // closed by the server (e.g. bad token / too many streams)
+    et=setTimeout(()=>{if(es.readyState!==1)toast('Lost connection to the bridge — retrying…',true)},4000)};
+  es.addEventListener('snapshot',e=>{const j=JSON.parse(e.data);Object.assign(stat,j.statuses);live=j.live;renderMode();applySel(j.selected);devs.forEach(d=>updateCard(d.name))});
+  es.addEventListener('status',e=>{const j=JSON.parse(e.data);stat[j.device]=j.status;updateCard(j.device)});
+  es.addEventListener('selection',e=>applySel(JSON.parse(e.data).selected));
+  es.addEventListener('mode',e=>setLive(JSON.parse(e.data).live));
+  es.addEventListener('result',e=>cmdResult(JSON.parse(e.data)));
+  es.addEventListener('command',e=>{const j=JSON.parse(e.data);if(j.id)cmdDone(j.id)});
+  es.addEventListener('reload',()=>setTimeout(loadAll,400));
+}
+let restored=false;
+async function restoreMode(){
+  if(restored)return;restored=true;
+  if(prefs.live&&!live){
+    try{await api('/api/mode',{method:'POST',body:JSON.stringify({live:true})});live=true;toast('LIVE MODE restored from your last session')}
+    catch(e){toast('Could not restore LIVE MODE: '+e.message,true)}
+  }
+}
+async function loadAll(){
+  if(gone)return;
+  try{
+    const[d,c]=await Promise.all([api('/api/devices'),api('/api/config')]);
+    devs=d.devices;stat={};Object.keys(UNAME).forEach(k=>{if(!d.devices.some(x=>x.name===k))delete UNAME[k]});devs.forEach(x=>stat[x.name]=x.status);cfg=c;live=c.live;
+    sel.clear();(d.selected||[]).forEach(n=>{if(devs.some(x=>x.name===n&&x.enabled))sel.add(n)});
+    await restoreMode();buildGrid();buildSettings();renderMode();connect();loadNet();
+  }catch(e){if(gone)return;toast('Cannot reach the bridge: '+e.message,true);setTimeout(loadAll,5000)}
+}
+applyPrefs();loadAll();
+</script></body></html>
