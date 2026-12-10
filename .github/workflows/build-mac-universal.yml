@@ -8,9 +8,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - arch: AppleSilicon
-            os: macos-latest
-          - arch: Intel
+            - arch: Intel
             os: macos-15-intel
 
     runs-on: ${{ matrix.os }}
