@@ -1,0 +1,117 @@
+name: Build macOS KiControl App (Intel & Apple Silicon)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - arch: AppleSilicon
+            os: macos-latest
+          - arch: Intel
+            os: macos-13
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate macOS .icns icon from icon.png
+        run: |
+          if [ -f "icon.png" ]; then
+            mkdir -p icon.iconset
+            sips -z 16 16     icon.png --out icon.iconset/icon_16x16.png
+            sips -z 32 32     icon.png --out icon.iconset/icon_16x16@2x.png
+            sips -z 32 32     icon.png --out icon.iconset/icon_32x32.png
+            sips -z 64 64     icon.png --out icon.iconset/icon_32x32@2x.png
+            sips -z 128 128   icon.png --out icon.iconset/icon_128x128.png
+            sips -z 256 256   icon.png --out icon.iconset/icon_128x128@2x.png
+            sips -z 256 256   icon.png --out icon.iconset/icon_256x256.png
+            sips -z 512 512   icon.png --out icon.iconset/icon_256x256@2x.png
+            sips -z 512 512   icon.png --out icon.iconset/icon_512x512.png
+            sips -z 1024 1024 icon.png --out icon.iconset/icon_512x512@2x.png
+            iconutil -c icns icon.iconset -o icon.icns
+          else
+            echo "No icon.png found, building with default PyInstaller icon."
+          fi
+
+      - name: Patch KiControl.py for macOS bundle paths
+        run: |
+          python - << 'EOF'
+          with open("KiControl.py", "r", encoding="utf-8") as f:
+              code = f.read()
+
+          helper = '''
+          def _mac_bundled_ui() -> str:
+              base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+              return os.path.join(base, "index.html")
+
+          def _mac_writable_config() -> str:
+              if sys.platform == "darwin":
+                  app_dir = os.path.expanduser("~/Library/Application Support/KiControl")
+              else:
+                  app_dir = os.path.abspath(".")
+              os.makedirs(app_dir, exist_ok=True)
+              target = os.path.join(app_dir, "devices.json")
+              if not os.path.exists(target):
+                  bundled = os.path.join(getattr(sys, "_MEIPASS", os.path.abspath(".")), "devices.json")
+                  if os.path.exists(bundled):
+                      _write_private(target, Path(bundled).read_text(encoding="utf-8"))
+                  else:
+                      _write_private(target, json.dumps(EXAMPLE_CONFIG, indent=2))
+              return target
+          '''
+
+          target_main = "def main(argv: Optional[List[str]] = None) -> int:"
+          assert target_main in code, "Could not find main() in KiControl.py"
+          code = code.replace(target_main, helper + "\n" + target_main, 1)
+
+          target_ui = 'self.static_dir = Path(static_dir or Path(__file__).with_name("index.html")).resolve()'
+          assert target_ui in code, "Could not find static_dir line in KiControl.py"
+          code = code.replace(target_ui, 'self.static_dir = Path(static_dir or _mac_bundled_ui()).resolve()', 1)
+
+          target_cfg = 'default=os.environ.get("KIPRO_CONFIG", "devices.json")'
+          assert target_cfg in code, "Could not find --config default in KiControl.py"
+          code = code.replace(target_cfg, 'default=os.environ.get("KIPRO_CONFIG") or _mac_writable_config()', 1)
+
+          with open("KiControl.py", "w", encoding="utf-8") as f:
+              f.write(code)
+          EOF
+
+      - name: Install PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+
+      - name: Build KiControl.app
+        run: |
+          ICON_FLAG=""
+          if [ -f "icon.icns" ]; then
+            ICON_FLAG="--icon icon.icns"
+          fi
+
+          pyinstaller --noconfirm --windowed \
+            --name "KiControl" \
+            $ICON_FLAG \
+            --add-data "index.html:." \
+            --add-data "devices.json:." \
+            KiControl.py
+
+      - name: Zip .app bundle
+        run: |
+          cd dist
+          zip -r "KiControl-macOS-${{ matrix.arch }}.zip" "KiControl.app"
+
+      - name: Upload macOS build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KiControl-macOS-${{ matrix.arch }}
+          path: dist/KiControl-macOS-${{ matrix.arch }}.zip
